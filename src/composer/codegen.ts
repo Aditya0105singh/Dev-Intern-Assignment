@@ -167,11 +167,15 @@ export function puckDataToJsx(
     const hit = names.filter((n) => used.has(n)).sort();
     if (hit.length) imports.push(`import { ${hit.join(', ')} } from '${source}';`);
   }
-  const fixtureNames = [...ctx.fixtures].sort();
-  if (fixtureNames.length) {
-    imports.push(
-      `import { ${fixtureNames.join(', ')} } from '${pack.fixtures[fixtureNames[0]]}';`,
-    );
+  const fixturesBySource = new Map<string, string[]>();
+  for (const name of [...ctx.fixtures].sort()) {
+    const source = pack.fixtures[name];
+    const names = fixturesBySource.get(source) ?? [];
+    names.push(name);
+    fixturesBySource.set(source, names);
+  }
+  for (const [source, names] of fixturesBySource) {
+    imports.push(`import { ${names.join(', ')} } from '${source}';`);
   }
 
   const body =
