@@ -194,6 +194,33 @@ export function QuickActionsScreen() {
     expect(jsx).toContain("import { Page } from './primitives';");
   });
 
+  it('splits fixtures into one import per source module when they span sources', () => {
+    // Regression: PricingTable pulls SAMPLE_PRICE_BANDS from '../components/data'
+    // and (with notes) SAMPLE_TARIFF_NOTES from '../components/tariffs' — two
+    // distinct modules. A single lumped fixture import would attach both names
+    // to whichever module sorts first, producing an import TypeScript can't
+    // resolve (data.ts does not export SAMPLE_TARIFF_NOTES).
+    const data: Data = {
+      content: [
+        {
+          type: 'PricingTable',
+          props: { id: 'pt', showMember: true, idleFeePerMin: 0.4, notes: true },
+        },
+      ],
+      root: { props: {} },
+    };
+    const jsx = puckDataToJsxVolt(data, 'Station detail');
+    expect(jsx).toContain(
+      "import { SAMPLE_PRICE_BANDS } from '../components/data';",
+    );
+    expect(jsx).toContain(
+      "import { SAMPLE_TARIFF_NOTES } from '../components/tariffs';",
+    );
+    expect(jsx).not.toContain(
+      "import { SAMPLE_PRICE_BANDS, SAMPLE_TARIFF_NOTES } from '../components/data';",
+    );
+  });
+
   it('emits no Page wrapper for empty root props', () => {
     const data: Data = {
       content: [
